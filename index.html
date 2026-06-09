@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Albers — Interaction of Color</title>
+    <style>
+      /* ─── Reset & Base ─────────────────────────────────── */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        background: #f5f0ea;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: "Georgia", serif;
+        overflow: hidden;
+      }
+
+      /* ─── Stage ────────────────────────────────────────── */
+      .stage {
+        position: relative;
+        width: 420px;
+        height: 620px;
+      }
+
+      /* ─── Title Block ──────────────────────────────────── */
+      /*
+      Each line is wrapped in a .line-mask div.
+      The mask clips overflow so the text can slide up
+      from below without being visible outside its line.
+      This is the "grow from baseline" technique.
+    */
+      .title-block {
+        position: absolute;
+        top: 0;
+        left: 0;
+        line-height: 1.2;
+      }
+
+      .line-mask {
+        overflow: hidden; /* the clipping box */
+      }
+
+      .title-block .author {
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: 0.01em;
+        color: #111;
+        display: inline-block; /* needed so translateY works on inline text */
+      }
+
+      .title-block .book-title {
+        font-size: 28px;
+        font-weight: 400;
+        color: #111;
+        display: inline-block;
+      }
+
+      .title-block .subtitle {
+        font-size: 13px;
+        font-style: italic;
+        color: #444;
+        margin-top: 2px;
+        display: inline-block;
+      }
+
+      /* ─── Rectangles ───────────────────────────────────── */
+      .rect {
+        position: absolute;
+        border-radius: 1px;
+      }
+
+      .r1 {
+        width: 300px;
+        height: 58px;
+        top: 82px;
+        left: 30px;
+        background: #e8705a;
+        transform: rotate(-1.5deg);
+        z-index: 1;
+      }
+      .r2 {
+        width: 330px;
+        height: 62px;
+        top: 128px;
+        left: 60px;
+        background: #d94030;
+        transform: rotate(1.2deg);
+        z-index: 2;
+      }
+      .r3 {
+        width: 290px;
+        height: 60px;
+        top: 196px;
+        left: 10px;
+        background: #c0281c;
+        transform: rotate(-2deg);
+        z-index: 3;
+      }
+      .r4 {
+        width: 310px;
+        height: 62px;
+        top: 248px;
+        left: 80px;
+        background: #8b1a14;
+        transform: rotate(1.8deg);
+        z-index: 4;
+      }
+      .r5 {
+        width: 270px;
+        height: 58px;
+        top: 302px;
+        left: 55px;
+        background: #e8907a;
+        transform: rotate(-1deg);
+        z-index: 5;
+      }
+      .r6 {
+        width: 340px;
+        height: 64px;
+        top: 354px;
+        left: 20px;
+        background: #6b1215;
+        transform: rotate(0.8deg);
+        z-index: 6;
+      }
+      .r7 {
+        width: 320px;
+        height: 62px;
+        top: 408px;
+        left: 70px;
+        background: #d94820;
+        transform: rotate(-1.5deg);
+        z-index: 7;
+      }
+      .r8 {
+        width: 310px;
+        height: 60px;
+        top: 460px;
+        left: 30px;
+        background: #a81c1c;
+        transform: rotate(1deg);
+        z-index: 8;
+      }
+      .r9 {
+        width: 330px;
+        height: 64px;
+        top: 510px;
+        left: 50px;
+        background: #6e0f10;
+        transform: rotate(-0.5deg);
+        z-index: 9;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <div class="title-block">
+        <div class="line-mask"><div class="author">Josef Albers</div></div>
+        <div class="line-mask">
+          <div class="book-title">Interaction of Color</div>
+        </div>
+        <div class="line-mask">
+          <div class="subtitle">50th Anniversary Edition</div>
+        </div>
+      </div>
+
+      <div class="rect r1"></div>
+      <div class="rect r2"></div>
+      <div class="rect r3"></div>
+      <div class="rect r4"></div>
+      <div class="rect r5"></div>
+      <div class="rect r6"></div>
+      <div class="rect r7"></div>
+      <div class="rect r8"></div>
+      <div class="rect r9"></div>
+    </div>
+
+    <!-- GSAP from CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+
+    <script>
+      // ─── Gather elements ──────────────────────────────────────────────────────
+      const rects = gsap.utils.toArray(".rect");
+      // The inner text nodes inside each .line-mask
+      const titleLines = gsap.utils.toArray(".title-block .line-mask > *");
+
+      // ─── Hide title lines before animation starts ─────────────────────────────
+      // We push each line down by 100% of its own height so it sits
+      // just below its clipping mask, invisible.
+      gsap.set(titleLines, { yPercent: 110 });
+
+      // ─── Build the timeline ───────────────────────────────────────────────────
+      const tl = gsap.timeline({ delay: 0.3 });
+
+      /*
+      REVERSED ORDER — bottom rect first, top rect last.
+      rects[] is in DOM order: r1 (top) at index 0, r9 (bottom) at index 8.
+      We reverse a copy so r9 drops first and r1 drops last.
+      The original array is not mutated — spread [...rects] makes a copy.
+    */
+      const rectsBottomFirst = [...rects].reverse();
+
+      /*
+      gsap.utils.random(-15, 15, null, true) returns a function.
+      When a tween property is a function, GSAP calls it once per
+      element — so each rect gets its own random starting rotation.
+      It then animates to the element's natural CSS rotation (the
+      slight tilts defined in the stylesheet) by the time it lands.
+    */
+      const randomRotation = gsap.utils.random(-30, 30, null, true);
+
+      /*
+      R9 — the bottom rect drops alone first.
+      It's the foundation; the pause lets it land and settle
+      before the rest of the stack builds above it.
+    */
+      tl.from(rectsBottomFirst[0], {
+        duration: 0.55,
+        y: -1000,
+        rotation: -15,
+        ease: "power3.in",
+      });
+
+      /*
+      PAUSE — then rects 8→1 cascade upward.
+      "+=0.35" starts the cascade 0.35s after r9 settles.
+    */
+      tl.from(
+        rectsBottomFirst.slice(1),
+        {
+          duration: 0.48,
+          y: -1000,
+          rotation: randomRotation,
+          ease: "back.out(.75)",
+          stagger: {
+            each: 0.11,
+            ease: "power2.in",
+          },
+        },
+        "+=0.35",
+      );
+
+      /*
+      TITLE REVEAL — after the last rect lands
+      -----------------------------------------
+      We stagger the three lines up from below their clip mask.
+      yPercent: 0 is the natural (visible) position.
+      The ease "power3.out" is a smooth deceleration — authoritative,
+      not bouncy. Suits typography.
+    */
+      tl.to(
+        titleLines,
+        {
+          duration: 0.6,
+          yPercent: 0,
+          ease: "power3.out",
+          stagger: 0.1,
+        },
+        "+=0.25",
+      );
+    </script>
+  </body>
+</html>
